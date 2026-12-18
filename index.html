@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>文字转图片工作台</title>
+<meta name="claude:search" content="把标题和正文排版成图片海报的小工具。有八种版式不同的模板（笔记、杂志、复古报纸、赛博霓虹等），也可以输入文字描述自动生成风格。适合小红书、朋友圈配图，无需登录。">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f3f4f6;--card:#fff;--ink:#1f2328;--mute:#69707a;--line:#dfe3e8;--btn:#1f2328;--btnt:#fff;--sec:#e8ebef}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15171a;--card:#1f2226;--ink:#eceef1;--mute:#98a0aa;--line:#33383f;--btn:#eceef1;--btnt:#15171a;--sec:#2c3036}}
+:root[data-theme="dark"]{--bg:#15171a;--card:#1f2226;--ink:#eceef1;--mute:#98a0aa;--line:#33383f;--btn:#eceef1;--btnt:#15171a;--sec:#2c3036}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:980px;margin:auto;padding:20px 14px 48px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mute);font-size:14px;margin:0 0 16px}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+label,.lb{display:block;font-size:13px;font-weight:650;margin:14px 0 6px}.first{margin-top:0}
+textarea,input[type=text],select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
+textarea{height:150px;resize:vertical;line-height:1.6}
+input[type=range]{width:100%}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.val{font-weight:400;color:var(--mute);margin-left:6px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:8px 13px;font-size:14px;font-weight:600}
+.chip.on{background:var(--btn);color:var(--btnt);border-color:var(--btn)}
+.gen{display:flex;gap:8px}.gen input{flex:1}.gen button{flex:none;padding:0 16px}
+.preview{display:flex;justify-content:center;padding:12px;background:var(--bg);border-radius:10px}
+canvas{width:min(100%,380px);height:auto;border-radius:6px;box-shadow:0 4px 18px #0003}
+.actions{display:flex;gap:10px;margin-top:12px}
+button{flex:1;border:0;border-radius:10px;padding:13px;font-weight:700;font-size:15px;cursor:pointer;background:var(--btn);color:var(--btnt)}
+button.sec{background:var(--sec);color:var(--ink)}
+.hint{font-size:12px;color:var(--mute);line-height:1.6;margin:8px 0 0}
+#cur{font-size:13px;color:var(--mute);margin:8px 0 0}
+#result{display:none;margin-top:14px;text-align:center}
+#result img{width:min(100%,380px);border-radius:6px}
+#result p{font-size:14px;font-weight:650;margin:0 0 8px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>文字转图片工作台</h1>
+<p class="sub">选一个模板，或者描述你想要的风格，自动生成。</p>
+<div class="layout">
+<section class="panel">
+<div class="lb first">模板（版式各不相同）</div>
+<div class="chips" id="chips"></div>
+<div class="lb">描述你想要的风格</div>
+<div class="gen"><input type="text" id="desc" placeholder="如：复古蓝色报纸 / 粉色可爱手账"><button id="gbtn">生成</button></div>
+<p class="hint">可以写：风格（极简、笔记、杂志、文艺、复古、梦幻、赛博、可爱）＋颜色（红、粉、橙、黄、绿、蓝、紫、黑夜）＋字体（手写、宋体）。<button class="sec chip" id="rnd" style="margin-top:8px;padding:8px 13px;font-size:14px">随机来一个</button></p>
+<p id="cur"></p>
+<label for="title">标题</label>
+<input type="text" id="title" value="把想法，变成作品">
+<label for="body">正文</label>
+<textarea id="body">每一个好点子，都值得被认真表达。
+
+先写下来，再慢慢打磨。
+让文字拥有自己的视觉风格。</textarea>
+<label for="foot">底部署名（可留空）</label>
+<input type="text" id="foot" value="写给自己的备忘">
+<div class="row">
+<div><label for="size">比例</label><select id="size"><option value="portrait">竖版 3:4</option><option value="square">正方形 1:1</option><option value="story">长图 9:16</option><option value="auto">自动长图</option></select></div>
+<div><label for="font">字体</label><select id="font"><option value="auto">跟随风格</option><option value="sans">黑体</option><option value="serif">宋体</option><option value="kai">楷体</option></select></div>
+<div><label for="align">对齐</label><select id="align"><option value="auto">跟随风格</option><option value="left">靠左</option><option value="center">居中</option></select></div>
+</div>
+<label for="tsz">标题大小<span class="val" id="tv"></span></label>
+<input type="range" id="tsz" min="40" max="96" value="64">
+<label for="bsz">正文大小<span class="val" id="bv"></span></label>
+<input type="range" id="bsz" min="24" max="48" value="34">
+</section>
+<section class="panel">
+<div class="lb first">预览</div>
+<div class="preview"><canvas id="poster" width="900" height="1200"></canvas></div>
+<div class="actions"><button id="save">保存图片</button><button class="sec" id="reset">恢复示例</button></div>
+<div id="result"><p>长按下方图片，选择「保存到相册」</p><img id="out" alt="生成的图片"></div>
+</section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),c=$('poster'),ctx=c.getContext('2d');
+const FONTS={sans:'"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif',serif:'"Songti SC","SimSun","Noto Serif CJK SC",serif',kai:'"Kaiti SC","STKaiti","KaiTi","楷体",serif'};
+const hs=(h,s,l)=>`hsl(${(h+360)%360},${s}%,${l}%)`;
+const mk=(h,d)=>d?{bg:hs(h,30,9),bg2:hs(h+30,35,15),ink:hs(h,25,94),mute:hs(h,10,66),acc:hs(h,90,66),line:hs(h,20,24)}
+ :{bg:hs(h,45,96),bg2:hs(h+30,55,91),ink:hs(h,40,14),mute:hs(h,12,44),acc:hs(h,62,47),line:hs(h,30,80)};
+// 每个模板的版式参数：bgm背景 frame边框 tm标题样式 quote引号 div分割线 deco装饰
+const TPL={
+minimal:{n:'极简留白',pal:{bg:'#FAFAF8',bg2:'#F0F0EC',ink:'#1B1B1B',mute:'#8A8A8A',acc:'#1B1B1B',line:'#D5D5D0'},font:'sans',bgm:'solid',frame:'none',tm:'plain',align:'left',div:1,deco:'none'},
+note:{n:'便签笔记',pal:{bg:'#FBF6E6',bg2:'#F6EDD0',ink:'#3B3326',mute:'#8C8068',acc:'#D9534F',line:'#BCD3E6'},font:'kai',bgm:'lines',frame:'tape',tm:'plain',align:'left',div:0,deco:'none'},
+mag:{n:'杂志封面',pal:{bg:'#F2EEE9',bg2:'#E8E2DA',ink:'#111111',mute:'#6F6A64',acc:'#E4402E',line:'#CFC8BF'},font:'sans',bgm:'solid',frame:'none',tm:'block',align:'left',div:0,deco:'none'},
+quote:{n:'文艺引言',pal:{bg:'#F3EEE4',bg2:'#EAE2D2',ink:'#2D2A26',mute:'#8A8174',acc:'#9A7B4F',line:'#D6CCB8'},font:'serif',bgm:'solid',frame:'single',tm:'plain',align:'center',div:1,deco:'none',quote:1},
+retro:{n:'复古报纸',pal:{bg:'#EFE4CC',bg2:'#E6D8B8',ink:'#3A2A1C',mute:'#8A7660',acc:'#9C3B2E',line:'#CDBB98'},font:'serif',bgm:'solid',frame:'double',tm:'plain',align:'center',div:1,deco:'none'},
+glass:{n:'梦幻玻璃',pal:{bg:'#E9E3FF',bg2:'#FFE3F1',ink:'#2C2347',mute:'#7A6F94',acc:'#7A5CD6',line:'#D7CBEA'},font:'sans',bgm:'gradient',frame:'card',tm:'plain',align:'left',div:1,deco:'blobs'},
+neon:{n:'赛博霓虹',pal:{bg:'#0B0D1A',bg2:'#1A0F2E',ink:'#E8F3FF',mute:'#8A93B5',acc:'#19F2D3',line:'#26304D'},dark:1,font:'sans',bgm:'grid',frame:'single',tm:'glow',align:'left',div:0,deco:'none'},
+cute:{n:'少女手账',pal:{bg:'#FFF3F6',bg2:'#FFE3EC',ink:'#5A3340',mute:'#A57F8B',acc:'#FF86A8',line:'#F6C9D6'},font:'kai',bgm:'dots',frame:'none',tm:'marker',align:'left',div:0,deco:'circle'}};
+const KS=[['极简|简约|留白|干净','minimal'],['笔记|备忘|手写|便签|日记','note'],['杂志|时尚|潮|醒目','mag'],['文艺|诗|文学|引言|优雅|高级','quote'],['复古|怀旧|报纸|老','retro'],['梦幻|渐变|玻璃|仙|柔','glass'],['赛博|霓虹|科技|未来|游戏','neon'],['可爱|少女|手账|甜|萌','cute']];
+const KH=[['红|喜庆|玫瑰',355],['粉|樱|桃',335],['橙|橘|暖|夕阳',28],['黄|柠檬|金|阳光',46],['绿|薄荷|森林|抹茶|清新|自然',150],['蓝|天空|海洋|冷',212],['青|湖',180],['紫|薰衣草',268]];
+let S=JSON.parse(JSON.stringify(TPL.minimal)),curName='极简留白';
+const has=(s,re)=>new RegExp(re).test(s);
+function setStyle(s,name){S=s;curName=name;$('cur').textContent='当前风格：'+name;document.querySelectorAll('.chip[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===S.key));draw()}
+function useTpl(k){const s=JSON.parse(JSON.stringify(TPL[k]));s.key=k;setStyle(s,TPL[k].n)}
+function gen(d){
+ d=(d||'').trim();if(!d)return;
+ let k='minimal';for(const[re,t]of KS)if(has(d,re)){k=t;break}
+ const s=JSON.parse(JSON.stringify(TPL[k]));s.key=k;
+ let hue=null;for(const[re,h]of KH)if(has(d,re)){hue=h;break}
+ const dark=has(d,'黑|暗|夜|深色')||(s.dark&&!has(d,'浅|白|亮'));
+ const parts=[TPL[k].n];
+ if(hue!==null||dark!==!!s.dark){s.pal=mk(hue===null?(k==='neon'?170:230):hue,dark);s.dark=dark?1:0;parts.push(dark?'深色':'配色')}
+ if(has(d,'手写|楷')){s.font='kai';parts.push('楷体')}else if(has(d,'宋|文艺|书')){s.font='serif'}else if(has(d,'黑体|现代')){s.font='sans'}
+ if(has(d,'居中|对称'))s.align='center';
+ s.key='';setStyle(s,'「'+d+'」→ '+parts.join(' · '));
+}
+function rnd(){const ks=Object.keys(TPL),k=ks[Math.floor(Math.random()*ks.length)];const s=JSON.parse(JSON.stringify(TPL[k]));s.key='';
+ if(Math.random()<.7){const dk=Math.random()<.25;s.pal=mk(Math.floor(Math.random()*360),dk);s.dark=dk?1:0}
+ setStyle(s,TPL[k].n+'（随机配色）')}
+function wrap(text,maxW){const o=[];for(const p of text.split('\n')){if(!p.trim()){o.push(null);continue}let l='';for(const ch of p){if(l&&ctx.measureText(l+ch).width>maxW){o.push(l);l=ch}else l+=ch}if(l)o.push(l)}return o}
+function layout(w,pad,fam,ts,bs){
+ const maxW=w-pad*2;ctx.font='bold '+ts+'px '+fam;
+ const tl=wrap($('title').value.trim()||'在这里写下标题',maxW).filter(x=>x!==null);
+ ctx.font=bs+'px '+fam;const bl=wrap($('body').value,maxW);
+ const tlh=ts*1.3,blh=bs*1.75,gap=S.bgm==='lines'?blh:bs*.85,T=(S.frame==='card'||S.frame==='double'?150:200)+(S.quote?90:0);
+ const tb=T+tl.length*tlh;let y=tb+70,tot=y;for(const l of bl)tot+=l===null?gap:blh;
+ return{tl,bl,tlh,blh,gap,T,tb,bt:y,need:tot+170};
+}
+function draw(){
+ const p=S.pal,fam=FONTS[$('font').value==='auto'?S.font:$('font').value],al=$('align').value==='auto'?S.align:$('align').value,ctr=al==='center',mode=$('size').value;
+ let ts=+$('tsz').value*(S.tm==='block'?1.15:1),bs=+$('bsz').value;$('tv').textContent=$('tsz').value;$('bv').textContent=bs;
+ const w=900,pad=S.frame==='card'?120:S.frame==='double'?116:S.frame==='single'?110:S.bgm==='lines'?104:84;c.width=w;
+ let L=layout(w,pad,fam,ts,bs);let h=mode==='square'?900:mode==='story'?1600:1200;
+ if(mode==='auto')h=Math.max(900,Math.ceil(L.need));else while(L.need>h&&bs>20){bs-=2;ts=Math.max(36,ts-2);L=layout(w,pad,fam,ts,bs)}
+ c.height=h;
+ // 背景
+ if(S.bgm==='gradient'){const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,p.bg);g.addColorStop(1,p.bg2);ctx.fillStyle=g}else ctx.fillStyle=p.bg;
+ ctx.fillRect(0,0,w,h);
+ if(S.bgm==='grid'){ctx.strokeStyle=p.line;ctx.lineWidth=1.5;for(let i=0;i<w;i+=60){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,h);ctx.stroke()}for(let j=0;j<h;j+=60){ctx.beginPath();ctx.moveTo(0,j);ctx.lineTo(w,j);ctx.stroke()}}
+ if(S.bgm==='dots'){ctx.fillStyle=p.line;for(let i=30;i<w;i+=40)for(let j=30;j<h;j+=40){ctx.beginPath();ctx.arc(i,j,2.5,0,7);ctx.fill()}}
+ if(S.bgm==='lines'){ctx.strokeStyle=p.line;ctx.lineWidth=2;for(let yy=L.bt+14;yy<h-110;yy+=L.blh){ctx.beginPath();ctx.moveTo(50,yy);ctx.lineTo(w-50,yy);ctx.stroke()}
+  ctx.globalAlpha=.5;ctx.strokeStyle=p.acc;ctx.beginPath();ctx.moveTo(pad-36,0);ctx.lineTo(pad-36,h);ctx.stroke();ctx.globalAlpha=1}
+ ctx.fillStyle=p.acc;
+ if(S.deco==='circle'){ctx.globalAlpha=.16;ctx.beginPath();ctx.arc(w-55,75,190,0,7);ctx.fill();ctx.beginPath();ctx.arc(70,h-60,120,0,7);ctx.fill();ctx.globalAlpha=1}
+ if(S.deco==='blobs'){ctx.globalAlpha=.2;ctx.beginPath();ctx.arc(150,200,260,0,7);ctx.fill();ctx.beginPath();ctx.arc(w-60,h-240,300,0,7);ctx.fill();ctx.globalAlpha=1}
+ // 边框
+ if(S.frame==='card'){ctx.fillStyle=S.dark?'rgba(255,255,255,.08)':'rgba(255,255,255,.6)';ctx.beginPath();ctx.roundRect(48,48,w-96,h-96,36);ctx.fill()}
+ if(S.frame==='double'){ctx.strokeStyle=p.acc;ctx.lineWidth=5;ctx.strokeRect(40,40,w-80,h-80);ctx.lineWidth=1.5;ctx.strokeRect(58,58,w-116,h-116)}
+ if(S.frame==='single'){ctx.strokeStyle=S.tm==='glow'?p.acc:p.line;ctx.lineWidth=S.tm==='glow'?3:2;ctx.strokeRect(48,48,w-96,h-96)}
+ if(S.frame==='tape'){ctx.save();ctx.translate(w/2,56);ctx.rotate(-.04);ctx.globalAlpha=.4;ctx.fillStyle=p.acc;ctx.fillRect(-110,-14,220,60);ctx.restore()}
+ const x=ctr?w/2:pad;ctx.textAlign=ctr?'center':'left';
+ if(S.quote){ctx.fillStyle=p.acc;ctx.globalAlpha=.45;ctx.font='bold 200px '+FONTS.serif;ctx.fillText('“',x,L.T+40);ctx.globalAlpha=1}
+ if(!S.quote&&S.tm!=='block'&&S.frame!=='card'&&S.frame!=='double'){ctx.fillStyle=p.acc;ctx.fillRect(ctr?w/2-38:pad,100,76,8)}
+ // 标题
+ const n=L.tl.length;
+ if(S.tm==='block'){ctx.fillStyle=p.acc;ctx.fillRect(pad-30,L.T-26,w-pad*2+60,n*L.tlh+40)}
+ ctx.font='bold '+ts+'px '+fam;let y=L.T+ts*.9;
+ for(const l of L.tl){
+  if(S.tm==='marker'){const lw=ctx.measureText(l).width;ctx.globalAlpha=.4;ctx.fillStyle=p.acc;ctx.fillRect(ctr?x-lw/2-8:x-8,y-ts*.32,lw+16,ts*.34);ctx.globalAlpha=1}
+  if(S.tm==='glow'){ctx.shadowColor=p.acc;ctx.shadowBlur=26;ctx.fillStyle=p.acc}
+  else ctx.fillStyle=S.tm==='block'?(S.dark?p.bg:'#fff'):p.ink;
+  ctx.fillText(l,x,y);ctx.shadowBlur=0;y+=L.tlh}
+ if(S.div){const ly=L.tb+22;ctx.strokeStyle=S.frame==='double'?p.acc:p.line;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ctr?w/2-80:pad,ly);ctx.lineTo(ctr?w/2+80:w-pad,ly);ctx.stroke()}
+ // 正文
+ ctx.fillStyle=p.ink;ctx.font=bs+'px '+fam;y=L.bt;
+ for(const l of L.bl){if(l===null)y+=L.gap;else{ctx.fillText(l,x,y);y+=L.blh}}
+ const f=$('foot').value.trim();
+ if(f){ctx.fillStyle=p.mute;ctx.font='24px '+fam;ctx.fillText(f,x,h-(S.frame==='none'?70:96))}
+}
+$('chips').innerHTML=Object.keys(TPL).map(k=>`<button class="chip" data-k="${k}">${TPL[k].n}</button>`).join('');
+document.querySelectorAll('.chip[data-k]').forEach(b=>b.onclick=()=>useTpl(b.dataset.k));
+['title','body','foot','size','font','align','tsz','bsz'].forEach(id=>$(id).addEventListener('input',draw));
+$('gbtn').onclick=()=>gen($('desc').value);$('desc').addEventListener('keydown',e=>{if(e.key==='Enter')gen($('desc').value)});
+$('rnd').onclick=rnd;
+$('save').onclick=()=>{$('out').src=c.toDataURL('image/png');$('result').style.display='block';$('result').scrollIntoView({behavior:'smooth'})};
+$('reset').onclick=()=>{$('title').value='把想法，变成作品';$('body').value='每一个好点子，都值得被认真表达。\n\n先写下来，再慢慢打磨。\n让文字拥有自己的视觉风格。';$('foot').value='写给自己的备忘';$('size').value='portrait';$('font').value='auto';$('align').value='auto';$('tsz').value=64;$('bsz').value=34;$('desc').value='';useTpl('note')};
+useTpl('note');
+</script>
+</body>
+</html>
